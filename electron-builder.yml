@@ -1,0 +1,95 @@
+appId: com.luneta.app
+productName: Luneta
+copyright: Copyright © 2026 Luneta
+directories:
+  buildResources: build
+  output: dist
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  # Sobras de instaladores de teste (ex.: dist-teste, 912 MB): sem isto entravam no pacote.
+  - '!dist-*/**'
+  # A pasta dist só fica de fora sozinha quando é a saída; gerando o teste em outra pasta, os
+  # instaladores dela (4 GB) entravam no app.asar (visto em 25/10).
+  - '!dist/**'
+  - '!*.tsbuildinfo'
+  # As músicas de fundo vão como extraResources (abaixo), não dentro do app.asar.
+  - '!resources/musicas/**'
+  - '!resources/licencas/**'
+asarUnpack:
+  - resources/**
+# Ferramentas que o app chama por fora (ficam em resources/, ao lado do app instalado):
+# ffmpeg (gravação e exportação, licença LGPL) e whisper (legendas, licença MIT). O modelo do
+# whisper (181 MB) não vem aqui: o app baixa de lunetaapp.com/modelos na primeira legenda.
+extraResources:
+  - from: ../ferramentas/ffmpeg-master-latest-win64-lgpl/bin/ffmpeg.exe
+    to: ffmpeg/ffmpeg.exe
+  - from: ../ferramentas/ffmpeg-master-latest-win64-lgpl/LICENSE.txt
+    to: ffmpeg/LICENSE.txt
+  - from: ../ferramentas/whisper/bin/Release
+    to: whisper
+    filter:
+      - whisper-cli.exe
+      - whisper.dll
+      - ggml.dll
+      - ggml-base.dll
+      - ggml-cpu-*.dll
+  - from: ../ferramentas/whisper/LICENSE.txt
+    to: whisper/LICENSE.txt
+  # Músicas de fundo do editor: 8 faixas CC0 do HoliznaCC0 (18 MB), com a origem em LICENCAS.md.
+  - from: resources/musicas
+    to: musicas
+  # Licenças do que vai dentro do app: os ícones (coolicons, MIT) pedem o aviso de autoria junto.
+  - from: resources/licencas
+    to: licencas
+  # Gravar o celular Android pelo cabo: scrcpy 5.0.1 oficial do GitHub da Genymobile (Apache 2.0;
+  # zip win64 de 11 MB, SHA-256 b12a2c4e...27a5). Vai inteiro: scrcpy.exe, o servidor que roda no
+  # celular, o adb (Apache 2.0) e as DLLs dele (SDL3 zlib, FFmpeg LGPL, libusb LGPL). ~26 MB.
+  - from: ../ferramentas/scrcpy-win64-v5.0.1
+    to: scrcpy
+    filter:
+      - scrcpy.exe
+      - scrcpy-server
+      - adb.exe
+      - AdbWinApi.dll
+      - AdbWinUsbApi.dll
+      - SDL3.dll
+      - avcodec-*.dll
+      - avformat-*.dll
+      - avutil-*.dll
+      - swresample-*.dll
+      - libusb-1.0.dll
+      - LICENSE.txt
+# Só os idiomas que a Luneta atende (o Electron traz 55).
+electronLanguages:
+  - pt-BR
+  - en-US
+  - es
+  - es-419
+win:
+  executableName: Luneta
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  artifactName: Luneta-${version}-instalador.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  # Instala só para o usuário atual (sem pedir senha de administrador) e abre ao terminar.
+  oneClick: true
+  perMachine: false
+  runAfterFinish: true
+  installerLanguages:
+    - pt_BR
+npmRebuild: false
+# Atualização automática: o app lê https://lunetaapp.com/download/latest.yml (gerado pelo servidor).
+# A publicação é feita pelo servidor/publicar-versao.mjs, nunca pelo electron-builder.
+publish:
+  provider: generic
+  url: https://lunetaapp.com/download
